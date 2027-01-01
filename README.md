@@ -1,14 +1,11 @@
-# Shorts Skills for Claude Code
-
-`#ClaudeCode` `#AISkills` `#YouTubeShorts` `#ComputerVision` `#OpenCV` `#Python` `#ContentCreation`
+# Shorts Skills for Claude Code - Full setup
 
 ```
-/download-video    paste a link, get the video or just the audio
-/analyze-channel   paste a channel, see what actually works there
-/find-source       paste a reposted clip, find the full version with no text or bars
+Claude skills for working with short videos. Download a video or just its
+audio from a link, and optionally analyze a channel to see what performs
+best, or trace a reposted Short back to a clean, full version by comparing
+it frame by frame. Requires Claude Code. Guide written in English.
 ```
-
-Skills that help you research and collect material for YouTube Shorts, TikToks and Reels: download a video from a link, see what works on a channel, and trace a reposted clip back to a clean, full version.
 
 | Skill | What it does | |
 |---|---|---|
