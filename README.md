@@ -111,3 +111,7 @@ If fewer than half the frames match, it tries again with the clip mirrored, a co
 A small set of checks, not a benchmark. Known limits: very dark, blurry or flat scenes give few keypoints, and a static shot makes the start time a rough estimate.
 
 **Stack:** Python, [OpenCV](https://opencv.org), NumPy, [FFmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp), Claude Code skills. No API keys.
+
+## Credits
+
+Created by Gabe ([@G-antoni8](https://github.com/G-antoni8)).
