@@ -10,6 +10,7 @@ O programa é o `analisar.py`, na mesma pasta deste SKILL.md. Precisa do yt-dlp 
 1. Rodar: `python "<pasta desta skill>/analisar.py" "LINK DO CANAL"`
    - Padrão: aba Shorts, com detalhes dos 20 mais vistos. Vídeos longos: `--aba videos`. Mais ou menos detalhes: `--top 10`.
    - Canal enorme: `--limite 300` olha só os 300 mais recentes. Avisar a pessoa que foi um recorte.
+   - Se a lista do YouTube vier sem visualizações, o programa abre vídeo por vídeo e, sem `--limite`, olha só os 60 mais recentes. Ele avisa na tela; repassar o aviso à pessoa.
 2. Ler o `analise.md` que ele cria em `analises/<canal>/`. A lista completa fica em `videos.csv`, na mesma pasta.
 3. Responder em português, curto:
    - o que os mais vistos têm em comum (tema, título, duração), citando os vídeos;

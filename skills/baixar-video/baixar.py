@@ -45,7 +45,7 @@ def baixar(link, pasta, nome, audio, maximo):
     if audio:
         cmd += ["-x", "--audio-format", "mp3"]
     else:
-        cmd += ["-f", f"bv*[height<={maximo}]+ba/b[height<={maximo}]/b", "-S", "vcodec:h264,acodec:aac",
+        cmd += ["-f", f"bv*[height<={maximo}]+ba/b[height<={maximo}]/b", "-S", "vcodec:h264,res,acodec:aac",
                 "--merge-output-format", "mp4"]
     # No áudio, se a faixa separada falhar, tenta de novo tirando o som do vídeo completo.
     for extra in ([], ["-f", "b"]) if audio else ([],):

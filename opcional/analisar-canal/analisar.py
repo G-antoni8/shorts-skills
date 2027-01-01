@@ -12,11 +12,14 @@ import statistics
 import subprocess
 import sys
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
+
+SEM_VIEWS = 60  # quantos vídeos abrir um a um quando a lista do canal vem sem visualizações
 
 CREDITO = re.compile(r"(?<!\w)(?:cr[eé]dit\w*|cr[eé]ditos? a|v[ií]a|cortes[ií]a|fonte|fuente|source|original|cr\.?|by|por|📷|🎥|📹)"
                      r"\s*(?:de|do|da|to|by|video|v[ií]deo)?\s*[:：\-]?\s*@([\w.]{2,40})", re.I)
@@ -59,15 +62,18 @@ def celula(t):
 
 
 def detalhes(ids):
+    def parte(lote):
+        return ytdlp("--ignore-errors", "--skip-download", "--print",
+                     "%(.{id,duration,upload_date,description,view_count,like_count,comment_count,channel_follower_count})j",
+                     *[f"https://www.youtube.com/watch?v={i}" for i in lote]).stdout
+
     saida = {}
-    if ids:
-        r = ytdlp("--ignore-errors", "--skip-download", "--print",
-                  "%(.{id,duration,upload_date,description,like_count,comment_count})j",
-                  *[f"https://www.youtube.com/watch?v={i}" for i in ids])
-        for linha in r.stdout.splitlines():
-            if linha.startswith("{"):
-                d = json.loads(linha)
-                saida[d["id"]] = d
+    with ThreadPoolExecutor(3) as grupo:
+        for texto in grupo.map(parte, [x for x in (ids[i::3] for i in range(3)) if x]):
+            for linha in texto.splitlines():
+                if linha.startswith("{"):
+                    d = json.loads(linha)
+                    saida[d["id"]] = d
     return saida
 
 
@@ -75,7 +81,7 @@ def relatorio(info, videos, top, det, recentes, aba, limite):
     canal = info.get("channel") or info.get("title") or "canal"
     com_views = [v for v in videos if v.get("view_count") is not None]
     mediana = statistics.median(v["view_count"] for v in com_views) if com_views else 0
-    recorte = f"os {len(videos)} mais recentes (recorte pedido)" if limite and len(videos) >= limite else f"{len(videos)}, a aba inteira"
+    recorte = f"os {len(videos)} mais recentes (recorte)" if limite and len(videos) >= limite else f"{len(videos)}, a aba inteira"
     out = [f"# Análise de {canal}", "", f"Feita em {date.today():%d/%m/%Y}. Aba {aba}: {recorte}.", "", "## Números", "",
            f"- Inscritos: {milhar(info.get('channel_follower_count'))}",
            f"- Mediana de visualizações: {milhar(int(mediana))} (metade dos vídeos fica abaixo disso)"]
@@ -131,11 +137,27 @@ def main():
     if not videos:
         erro = [x for x in r.stderr.splitlines() if "ERROR" in x]
         sys.exit("FALHOU  " + (erro or [f"nenhum vídeo na aba {a.aba}; tente a outra aba"])[-1][:300])
+    det = {}
+    if all(v.get("view_count") is None for v in videos):
+        # O YouTube às vezes muda a página e a lista vem sem visualizações: pega de cada vídeo.
+        if len(videos) > SEM_VIEWS and not a.limite:
+            print(f"A lista tem {len(videos)} vídeos, mas veio sem visualizações: vou olhar só os {SEM_VIEWS} mais recentes (use --limite para mudar).")
+            a.limite = SEM_VIEWS
+            videos = videos[:SEM_VIEWS]
+        print(f"Lendo as visualizações de {len(videos)} vídeos, um a um (pode levar alguns minutos) ...", flush=True)
+        det = detalhes([v["id"] for v in videos])
+        for v in videos:
+            v["view_count"] = det.get(v["id"], {}).get("view_count")
+        if all(v["view_count"] is None for v in videos):
+            sys.exit("FALHOU  o YouTube não entregou as visualizações. Atualize o yt-dlp ou tente mais tarde.")
     top = sorted((v for v in videos if v.get("view_count") is not None), key=lambda v: -v["view_count"])[:a.top]
     recentes = videos[:10]
-    ids = list(dict.fromkeys(v["id"] for v in top + recentes))
-    print(f"{len(videos)} vídeos. Pegando detalhes de {len(ids)} (uns segundos cada) ...", flush=True)
-    det = detalhes(ids)
+    ids = [i for i in dict.fromkeys(v["id"] for v in top + recentes) if i not in det]
+    if ids:
+        print(f"{len(videos)} vídeos. Pegando detalhes de {len(ids)} (uns segundos cada) ...", flush=True)
+        det.update(detalhes(ids))
+    if info.get("channel_follower_count") is None:
+        info["channel_follower_count"] = next((d["channel_follower_count"] for d in det.values() if d.get("channel_follower_count")), None)
     nome = re.sub(r"[^\w.-]", "", (info.get("uploader_id") or info.get("channel") or info.get("id") or "canal").lstrip("@")) or "canal"
     pasta = Path(a.pasta).expanduser().resolve() / nome
     pasta.mkdir(parents=True, exist_ok=True)
